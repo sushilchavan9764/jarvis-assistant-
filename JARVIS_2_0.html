@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070b12">
+<title>JARVIS 2.0 | Holographic Assistant</title>
+<style>
+:root{--orange:#ff941f;--gold:#ffc15a;--cyan:#24dfff;--bg:#050910;--panel:rgba(8,15,25,.88);--line:rgba(255,153,40,.58)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 42%,#17202b 0%,#080d15 45%,#03060b 100%);color:#f5f7fa;font-family:Arial,Helvetica,sans-serif;min-height:100vh;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(255,145,20,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,145,20,.035) 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:1px solid var(--line);background:#080d15d9;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{font-size:clamp(22px,4vw,36px);font-weight:900;letter-spacing:.18em;color:var(--gold);text-shadow:0 0 18px #ff7900}
+.brand small{display:block;font-size:9px;letter-spacing:.22em;text-align:center;color:#ffcf8c;margin-top:3px}
+.system{font-size:11px;letter-spacing:.12em;color:#a8b8c9}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#48f58c;box-shadow:0 0 12px #48f58c;margin-right:7px}
+.clock{text-align:right;color:var(--gold);font-weight:700;font-size:13px;line-height:1.7}
+.layout{max-width:1500px;margin:auto;padding:18px;display:grid;grid-template-columns:230px minmax(300px,1fr) 310px;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 0 18px #ff8a1514,inset 0 0 20px #ff8a1508;border-radius:12px;padding:15px;position:relative}
+.panel h3{margin:0 0 13px;color:var(--gold);font-size:13px;letter-spacing:.13em;text-transform:uppercase}
+nav button,.quick button,.action{width:100%;background:#0c1420;color:#f8d4a0;border:1px solid #7e4b20;border-radius:8px;padding:12px;text-align:left;margin:5px 0;cursor:pointer;transition:.2s}
+nav button:hover,.quick button:hover,.action:hover{border-color:var(--gold);box-shadow:0 0 12px #ff941f44}
+nav button.active{background:linear-gradient(90deg,#a64e08,#321b0d);color:white;border-color:var(--orange)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:7px}.quick button{text-align:center;margin:0;padding:13px 5px}
+.quick span{display:block;font-size:21px;margin-bottom:5px}
+.metric{font-size:12px;color:#b8c5d2;margin:12px 0 5px}.bar{height:5px;background:#1d2a38;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff6a00,#ffd06b);width:42%;box-shadow:0 0 10px var(--orange)}
+.center{min-width:0;display:flex;flex-direction:column;gap:14px}
+.hero{min-height:390px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.holo{width:min(65vw,330px);height:min(65vw,330px);max-height:330px;max-width:330px;border-radius:50%;border:2px solid #ff9b2b;display:grid;place-items:center;position:relative;box-shadow:0 0 24px #ff8a15,inset 0 0 42px #ff8a153b;animation:glow 3s ease-in-out infinite}
+.holo:before,.holo:after{content:"";position:absolute;border-radius:50%;inset:13px;border:1px dashed #ffbd63;animation:spin 18s linear infinite}
+.holo:after{inset:31px;border:2px solid transparent;border-top-color:var(--cyan);border-bottom-color:var(--cyan);animation:spin 8s linear infinite reverse}
+.core{width:48%;height:48%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff4cf 0,#ff9d26 10%,#9b3e08 38%,#101723 70%);box-shadow:0 0 40px #ff921c,0 0 90px #ff6a0080;color:#fff;font-size:clamp(36px,7vw,68px);font-weight:900;text-shadow:0 0 15px white}
+.holo-label{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:var(--gold);letter-spacing:.22em;font-size:11px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes glow{50%{filter:brightness(1.35);transform:scale(1.015)}}
+.hero-copy{position:absolute;top:22px;left:20px;color:#ffca7e;font-size:12px;letter-spacing:.12em}.hero-copy b{display:block;font-size:22px;color:var(--gold);margin-bottom:5px}
+.wave{height:68px;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid #7d4b20;border-radius:9px;background:#080e17;overflow:hidden}
+.wave i{width:4px;height:var(--h);background:linear-gradient(#ffe09a,#ff7100);border-radius:5px;box-shadow:0 0 8px #ff8c19;opacity:.8}
+.wave.listening i{animation:wave .55s ease-in-out infinite alternate}
+.wave.listening i:nth-child(3n){animation-delay:.2s}.wave.listening i:nth-child(2n){animation-delay:.35s}
+@keyframes wave{to{transform:scaleY(.25);opacity:.45}}
+.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.action{width:auto;text-align:center;padding:13px 20px;font-weight:bold;color:#ffd18a}.action.primary{background:linear-gradient(120deg,#a64b05,#3a1e0c);border-color:#ffad45}
+.chat{height:380px;display:flex;flex-direction:column}.messages{overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px;padding:3px}.msg{padding:10px 12px;border-radius:10px;background:#121c29;border:1px solid #263648;font-size:13px;line-height:1.5;max-width:95%;white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;border-color:#9c5a1c;background:#281a10}.msg strong{color:var(--gold);display:block;font-size:10px;letter-spacing:.12em;margin-bottom:4px}
+.chat-form{display:flex;gap:7px;margin-top:10px}.chat-form input{min-width:0;flex:1;background:#050a11;border:1px solid #6f4a28;color:white;border-radius:8px;padding:11px}.chat-form button{background:#9b4b0b;border:1px solid var(--gold);color:white;border-radius:8px;padding:0 14px}
+.note{font-size:11px;color:#9aabba;line-height:1.5;margin-top:10px}
+.feature{font-size:12px;color:#c7d1dc;margin:9px 0}.feature b{color:#69f69b;margin-right:7px}
+footer{text-align:center;color:#9baaba;font-size:10px;letter-spacing:.18em;padding:14px}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(280px,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.chat{height:300px}}
+@media(max-width:650px){header{padding:12px}.system{display:none}.layout{display:flex;flex-direction:column;padding:10px}.left{order:2}.center{order:1}.right{order:3;display:flex;flex-direction:column}.hero{min-height:330px}.holo{width:260px;height:260px}.chat{height:320px}.brand{font-size:23px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="system"><span class="dot"></span><span id="systemState">SYSTEM READY</span><br>VERSION 2.0.0</div>
+  <div class="brand">J.A.R.V.I.S 2.0<small>JUST A RATHER VERY INTELLIGENT SYSTEM</small></div>
+  <div class="clock"><div id="date">--</div><div id="time">--:--:--</div></div>
+</header>
+
+<main class="layout">
+  <aside class="left">
+    <section class="panel">
+      <h3>Navigation</h3>
+      <nav>
+        <button class="active" onclick="showNotice('Home dashboard ready.')">⌂ &nbsp; HOME</button>
+        <button onclick="showNotice('Assistant panel is active.')">◉ &nbsp; ASSISTANT</button>
+        <button onclick="openSite('https://www.google.com')">◎ &nbsp; BROWSER</button>
+        <button onclick="showNotice('Tools: voice commands, clock, quick links.')">⚒ &nbsp; TOOLS</button>
+        <button onclick="showNotice('Settings: use the microphone button to grant or revoke browser permission.')">⚙ &nbsp; SETTINGS</button>
+      </nav>
+    </section>
+    <section class="panel" style="margin-top:14px">
+      <h3>Quick Access</h3>
+      <div class="quick">
+        <button onclick="openSite('https://www.google.com')"><span>🌐</span>Google</button>
+        <button onclick="openSite('https://www.youtube.com')"><span>▶️</span>YouTube</button>
+        <button onclick="openSite('https://chatgpt.com')"><span>✳</span>ChatGPT</button>
+        <button onclick="openSite('https://maps.google.com')"><span>📍</span>Maps</button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="center">
+    <section class="panel hero">
+      <div class="hero-copy"><b>AI CORE</b>HOLOGRAPHIC INTERFACE<br>VOICE SYSTEM: <span id="voiceState">STANDBY</span></div>
+      <div class="holo"><div class="core">J</div><div class="holo-label">JARVIS • ONLINE</div></div>
+    </section>
+    <div class="wave" id="wave" aria-label="Voice waveform">
+      <script>for(let i=0;i<55;i++){document.write('<i style="--h:'+ (8+Math.abs(Math.sin(i*.63))*42)+'px"></i>')}</script>
+    </div>
+    <div class="controls">
+      <button class="action primary" onclick="startListening()">🎙 START LISTENING</button>
+      <button class="action" onclick="stopListening()">■ STOP</button>
+    </div>
+    <div class="panel">
+      <h3>System Console</h3>
+      <div id="consoleText" style="font-size:13px;color:#d4dce5;line-height:1.6">JARVIS initialized. Awaiting your command, Sir.</div>
+      <p class="note">Try: “Hello Jarvis”, “What time is it?”, “Open YouTube”, “Open Google”. Voice recognition depends on browser support and an HTTPS connection.</p>
+    </div>
+  </section>
+
+  <aside class="right">
+    <section class="panel chat">
+      <h3>◉ &nbsp; Chat Console</h3>
+      <div class="messages" id="messages">
+        <div class="msg"><strong>JARVIS</strong>Hello Sir! I am ready. Type a message or press Start Listening.</div>
+      </div>
+      <form class="chat-form" onsubmit="sendMessage(event)">
+        <input id="textInput" placeholder="Type a command..." autocomplete="off">
+        <button type="submit">SEND</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h3>Live Monitor</h3>
+      <div class="metric">VOICE ENGINE <span style="float:right" id="voiceMetric">STANDBY</span></div><div class="bar"><i id="voiceBar" style="width:12%"></i></div>
+      <div class="metric">INTERFACE <span style="float:right;color:#69f69b">ONLINE</span></div><div class="bar"><i style="width:100%"></i></div>
+      <h3 style="margin-top:20px">Capabilities</h3>
+      <div class="feature"><b>✓</b> Browser voice recognition</div>
+      <div class="feature"><b>✓</b> Spoken responses</div>
+      <div class="feature"><b>✓</b> Quick website shortcuts</div>
+      <div class="feature"><b>✓</b> Responsive holographic dashboard</div>
+      <div class="feature"><b>○</b> ChatGPT API — not connected yet</div>
+      <p class="note">This version runs locally in your browser. It does not yet control phone settings or connect to ChatGPT's AI service.</p>
+    </section>
+  </aside>
+</main>
+<footer>JARVIS 2.0 &nbsp; • &nbsp; ALWAYS HERE. ALWAYS HELPFUL.</footer>
+
+<script>
+let recognition=null, listening=false;
+const $=id=>document.getElementById(id);
+function updateClock(){const d=new Date();$('date').textContent=d.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});$('time').textContent=d.toLocaleTimeString('en-IN');}
+setInterval(updateClock,1000);updateClock();
+function addMessage(who,text,kind=''){const el=document.createElement('div');el.className='msg '+kind;const strong=document.createElement('strong');strong.textContent=who;el.appendChild(strong);el.appendChild(document.createTextNode(text));$('messages').appendChild(el);$('messages').scrollTop=$('messages').scrollHeight;}
+function showNotice(text){$('consoleText').textContent=text;}
+function speak(text){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.rate=.96;u.pitch=.9;window.speechSynthesis.speak(u);}
+function openSite(url){window.open(url,'_blank','noopener');}
+function reply(text){addMessage('JARVIS',text);$('consoleText').textContent=text;speak(text);}
+function handleCommand(raw){const t=raw.trim().toLowerCase();if(!t)return;addMessage('YOU',raw,'user');$('consoleText').textContent='Processing: '+raw;
+ if(/\b(hello|hi|hey)\b/.test(t))reply('Hello Sir! Good to hear from you.');
+ else if(t.includes('your name'))reply('I am JARVIS, your personal browser assistant.');
+ else if(t.includes('time'))reply('The time is '+new Date().toLocaleTimeString());
+ else if(t.includes('date'))reply('Today is '+new Date().toLocaleDateString());
+ else if(t.includes('how are you'))reply('All systems are running in the browser, Sir.');
+ else if(t.includes('open youtube')){reply('Opening YouTube.');openSite('https://www.youtube.com');}
+ else if(t.includes('open google')){reply('Opening Google.');openSite('https://www.google.com');}
+ else if(t.includes('open chatgpt')){reply('Opening ChatGPT.');openSite('https://chatgpt.com');}
+ else if(t.includes('stop listening')){reply('Voice listening stopped.');stopListening();}
+ else reply('I heard: '+raw+'. This demo can answer basic commands. ChatGPT AI connection has not been configured yet.');
+}
+function sendMessage(e){e.preventDefault();const input=$('textInput');const value=input.value;input.value='';handleCommand(value);}
+async function startListening(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){alert('Speech recognition is not supported in this browser. Try Chrome on Android.');return;}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert('Microphone access requires HTTPS or localhost. Open this page from a secure website.');return;}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());
+  recognition=new SR();recognition.lang='en-IN';recognition.continuous=true;recognition.interimResults=false;
+  recognition.onstart=()=>{listening=true;$('systemState').textContent='MICROPHONE ACTIVE';$('voiceState').textContent='LISTENING';$('voiceMetric').textContent='ACTIVE';$('voiceBar').style.width='85%';$('wave').classList.add('listening');showNotice('Listening for your command...');};
+  recognition.onresult=e=>{const result=e.results[e.results.length-1][0].transcript;handleCommand(result);};
+  recognition.onerror=e=>{showNotice('Microphone error: '+e.error);};
+  recognition.onend=()=>{listening=false;$('systemState').textContent='SYSTEM READY';$('voiceState').textContent='STANDBY';$('voiceMetric').textContent='STANDBY';$('voiceBar').style.width='12%';$('wave').classList.remove('listening');};
+  recognition.start();
+ }catch(err){alert('Microphone permission was not granted or is unavailable: '+err.message);}
+}
+function stopListening(){if(recognition){recognition.onend=null;try{recognition.stop();}catch(e){}recognition=null;}listening=false;$('systemState').textContent='SYSTEM READY';$('voiceState').textContent='STANDBY';$('voiceMetric').textContent='STANDBY';$('voiceBar').style.width='12%';$('wave').classList.remove('listening');if('speechSynthesis'in window)window.speechSynthesis.cancel();showNotice('Listening stopped.');}
+</script>
+</body>
+</html>
