@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS 2.0 - AI Assistant</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#050505;
+ color:#ff8c22;
+ font-family:Arial,sans-serif;
+ text-align:center;
+ min-height:100vh;
+ overflow-x:hidden;
+}
+header{
+ padding:20px 10px;
+ letter-spacing:5px;
+ font-size:25px;
+ text-shadow:0 0 15px #ff7300;
+}
+.status{color:#ffb36b;font-size:12px;letter-spacing:2px}
+.core{
+ width:210px;height:210px;
+ margin:45px auto 25px;
+ border:3px solid #ff7900;
+ border-radius:50%;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ box-shadow:0 0 20px #ff6900, inset 0 0 25px #ff6900;
+ animation:glow 2s infinite alternate;
+ position:relative;
+}
+.core:before,.core:after{
+ content:"";
+ position:absolute;
+ border:2px solid #ff9b32;
+ border-radius:50%;
+}
+.core:before{inset:13px}
+.core:after{inset:-12px;border-style:dashed;animation:spin 12s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{
+ from{box-shadow:0 0 12px #ff6900,inset 0 0 12px #ff6900}
+ to{box-shadow:0 0 40px #ff6900,inset 0 0 30px #ff6900}
+}
+.eye{font-size:48px;text-shadow:0 0 20px orange}
+h2{font-size:19px;letter-spacing:3px}
+#clock{font-size:23px;margin:12px}
+#date{font-size:13px;color:#ffb36b}
+button{
+ background:transparent;
+ color:#ff9b32;
+ border:1px solid #ff7900;
+ padding:13px 20px;
+ margin:7px;
+ border-radius:25px;
+ font-size:14px;
+ box-shadow:0 0 10px #ff6900;
+ cursor:pointer;
+}
+button:active{background:#ff7900;color:black}
+#mic{font-size:35px;width:75px;height:75px;border-radius:50%}
+.panel{
+ margin:20px auto;
+ width:90%;
+ max-width:500px;
+ border:1px solid #a64b00;
+ border-radius:12px;
+ padding:15px;
+ background:#100a05;
+ box-shadow:0 0 15px #542600;
+}
+#output{
+ min-height:55px;
+ color:#ffd0a0;
+ font-size:14px;
+ line-height:1.6;
+}
+input{
+ width:70%;
+ padding:12px;
+ border-radius:20px;
+ border:1px solid #ff7900;
+ background:#100a05;
+ color:white;
+ outline:none;
+}
+footer{font-size:11px;color:#a66b3b;padding:20px}
+</style>
+</head>
+
+<body>
+
+<header>J.A.R.V.I.S</header>
+<div class="status">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+
+<div class="core">
+ <div class="eye">◉</div>
+</div>
+
+<h2>JARVIS ONLINE</h2>
+<div id="clock">00:00:00</div>
+<div id="date"></div>
+
+<div class="panel">
+ <div class="status">SYSTEM STATUS</div>
+ <p id="status">SYSTEM STANDBY</p>
+ <button id="mic" onclick="startListening()">🎙️</button>
+ <p>PRESS MICROPHONE TO SPEAK</p>
+ <div id="output">Hello Sir! I am Jarvis. How can I help you?</div>
+</div>
+
+<div class="panel">
+ <div class="status">TEXT COMMAND</div>
+ <input id="command" placeholder="Type your command...">
+ <button onclick="sendCommand()">SEND</button>
+</div>
+
+<div>
+ <button onclick="startListening()">START LISTENING</button>
+ <button onclick="stopListening()">STOP</button>
+</div>
+
+<footer>JARVIS 2.0 | ORANGE HOLOGRAPHIC INTERFACE</footer>
+
+<script>
+const output=document.getElementById("output");
+const statusText=document.getElementById("status");
+
+function updateClock(){
+ const now=new Date();
+ document.getElementById("clock").textContent=
+ now.toLocaleTimeString();
+ document.getElementById("date").textContent=
+ now.toDateString();
+}
+setInterval(updateClock,1000);
+updateClock();
+
+function speak(text){
+ output.textContent=text;
+ const speech=new SpeechSynthesisUtterance(text);
+ speech.lang="en-IN";
+ speech.rate=0.95;
+ window.speechSynthesis.cancel();
+ window.speechSynthesis.speak(speech);
+}
+
+let recognition;
+let stream;
+
+async function startListening(){
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  stream.getTracks().forEach(track=>track.stop());
+
+  const SpeechRecognition=
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if(!SpeechRecognition){
+   speak("Speech recognition is not supported in this browser.");
+   return;
+  }
+
+  recognition=new SpeechRecognition();
+  recognition.lang="en-IN";
+  recognition.continuous=false;
+  recognition.interimResults=false;
+
+  recognition.onstart=()=>{
+   statusText.textContent="LISTENING...";
+   output.textContent="I am listening, Sir...";
+  };
+
+  recognition.onresult=(event)=>{
+   const command=event.results[0][0].transcript;
+   output.textContent="You said: "+command;
+   processCommand(command);
+  };
+
+  recognition.onerror=(event)=>{
+   statusText.textContent="MIC ERROR: "+event.error;
+   output.textContent="Please check microphone permission.";
+  };
+
+  recognition.onend=()=>{
+   statusText.textContent="SYSTEM STANDBY";
+  };
+
+  recognition.start();
+
+ }catch(error){
+  speak("Microphone permission denied. Please allow microphone access.");
+  statusText.textContent="MICROPHONE ERROR";
+ }
+}
+
+function stopListening(){
+ if(recognition) recognition.stop();
+ window.speechSynthesis.cancel();
+ statusText.textContent="SYSTEM STANDBY";
+}
+
+function sendCommand(){
+ const text=document.getElementById("command").value.trim();
+ if(text) processCommand(text);
+}
+
+function processCommand(command){
+ const c=command.toLowerCase();
+
+ if(c.includes("hello") || c.includes("hey jarvis")){
+  speak("Hello Sir! How can I help you?");
+ }
+ else if(c.includes("your name")){
+  speak("I am Jarvis, your personal assistant.");
+ }
+ else if(c.includes("time")){
+  speak("The current time is "+new Date().toLocaleTimeString());
+ }
+ else if(c.includes("date")){
+  speak("Today is "+new Date().toDateString());
+ }
+ else if(c.includes("open google")){
+  speak("Opening Google.");
+  window.open("https://www.google.com","_blank");
+ }
+ else if(c.includes("open youtube")){
+  speak("Opening YouTube.");
+  window.open("https://www.youtube.com","_blank");
+ }
+ else if(c.includes("how are you")){
+  speak("I am functioning perfectly, Sir.");
+ }
+ else if(c.includes("thank you")){
+  speak("You are welcome, Sir.");
+ }
+ else if(c.includes("stop")){
+  stopListening();
+  speak("Stopping, Sir.");
+ }
+ else{
+  speak("I heard you say "+command+". I am still learning this command.");
+ }
+}
+
+document.getElementById("command").addEventListener("keydown",e=>{
+ if(e.key==="Enter") sendCommand();
+});
+</script>
+
+</body>
+</html>
